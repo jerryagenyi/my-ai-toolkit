@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>MausHub</title>
+<title>ForgeHub</title>
 <link rel="icon" href="data:,">
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
@@ -37,7 +37,7 @@
 <!-- top bar: search-first -->
 <header class="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0">
   <button id="menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-800" title="agents">☰</button>
-  <h1 class="text-lg font-bold tracking-tight select-none cursor-pointer" onclick="show('home')">Maus<span class="text-blue-400">Hub</span></h1>
+  <h1 class="text-lg font-bold tracking-tight select-none cursor-pointer" onclick="show('home')">Forge<span class="text-blue-400">Hub</span></h1>
   <div class="relative flex-1 max-w-xl">
     <input id="search" placeholder="Search files, memories, agents…" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-blue-500">
     <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
@@ -87,6 +87,7 @@
 
 <script>
 const $ = s => document.querySelector(s);
+const API = (location.pathname.match(/\/(maushub|forgehub)\/?$/) || [''])[0];
 let SCOPE = 'all', BOTS = [], VIEW = 'home';
 
 function fmtTime(ts) {
@@ -157,7 +158,7 @@ $('#menu-btn').onclick = () => show(VIEW === 'agents' ? 'files' : 'agents');
 
 // ---------- agents panel ----------
 async function loadOverview() {
-  const ov = await (await fetch('/api/overview')).json();
+  const ov = await (await fetch(API + '/api/overview')).json();
   BOTS = ov;
   $('#agent-cards').innerHTML = ov.map(b => `
     <button data-scope="${b.id}" class="agent-card w-full text-left rounded-xl p-3 row-hover ${SCOPE === b.id ? 'bg-blue-950 ring-1 ring-blue-700' : ''}">
@@ -182,8 +183,8 @@ async function loadOverview() {
 
 // ---------- home ----------
 async function renderHome(ovArg) {
-  const ov = ovArg || await (await fetch('/api/overview')).json();
-  const rec = await (await fetch('/api/recent?scope=all&limit=25')).json();
+  const ov = ovArg || await (await fetch(API + '/api/overview')).json();
+  const rec = await (await fetch(API + '/api/recent?scope=all&limit=25')).json();
   const totToday = ov.reduce((a, b) => a + b.today, 0);
   const totTurns = ov.reduce((a, b) => a + b.turns_today, 0);
   $('#home-content').innerHTML = `
@@ -266,7 +267,7 @@ function wireTree(container) {
         kids.classList.add('hidden'); arrow.textContent = '▸'; return;
       }
       if (!kids.dataset.loaded) {
-        const node = await (await fetch('/api/dir?path=' + encodeURIComponent(row.dataset.path))).json();
+        const node = await (await fetch(API + '/api/dir?path=' + encodeURIComponent(row.dataset.path))).json();
         kids.innerHTML = renderTree(node.children, 0);
         kids.dataset.loaded = '1';
         wireTree(kids);
@@ -279,7 +280,7 @@ function wireTree(container) {
   });
 }
 async function loadTree() {
-  const roots = await (await fetch('/api/tree?scope=' + encodeURIComponent(SCOPE))).json();
+  const roots = await (await fetch(API + '/api/tree?scope=' + encodeURIComponent(SCOPE))).json();
   const pane = $('#tree-pane');
   pane.innerHTML = renderTree(roots, 0);
   pane.dataset.loaded = '1';
@@ -294,14 +295,14 @@ async function openFile(path, row) {
   $('#viewer').classList.remove('hidden');
   const v = $('#viewer');
   v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse">loading…</div>';
-  const res = await fetch('/api/file?path=' + encodeURIComponent(path));
+  const res = await fetch(API + '/api/file?path=' + encodeURIComponent(path));
   const ctype = res.headers.get('content-type') || '';
   if (ctype.startsWith('application/pdf')) {
-    v.innerHTML = `<div class="h-full -m-4 md:-m-6"><iframe src="/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
+    v.innerHTML = `<div class="h-full -m-4 md:-m-6"><iframe src="${API}/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
     return;
   }
   if (ctype.startsWith('image/')) {
-    v.innerHTML = `<div class="flex justify-center"><img src="/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
+    v.innerHTML = `<div class="flex justify-center"><img src="${API}/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
     return;
   }
   const data = await res.json();
@@ -339,7 +340,7 @@ async function openFile(path, row) {
 
 // ---------- activity ----------
 async function loadActivity() {
-  const items = await (await fetch('/api/activity?scope=' + encodeURIComponent(SCOPE))).json();
+  const items = await (await fetch(API + '/api/activity?scope=' + encodeURIComponent(SCOPE))).json();
   const scopeName = SCOPE === 'all' ? 'all agents' : esc((BOTS.find(b => b.id === SCOPE) || {}).name || SCOPE);
   $('#activity-view').innerHTML = `<div class="max-w-3xl mx-auto">
     <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-3">Activity · ${scopeName}</div>
@@ -368,7 +369,7 @@ async function doSearch(q) {
   show('search');
   const v = $('#search-view');
   v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse p-4">searching…</div>';
-  const results = await (await fetch('/api/search?scope=' + encodeURIComponent(SCOPE) + '&q=' + encodeURIComponent(q))).json();
+  const results = await (await fetch(API + '/api/search?scope=' + encodeURIComponent(SCOPE) + '&q=' + encodeURIComponent(q))).json();
   v.innerHTML = `<div class="max-w-3xl mx-auto">
     <div class="text-xs text-slate-500 mb-3">${results.length} result(s) for “${esc(q)}”</div>
     <div class="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">` +
