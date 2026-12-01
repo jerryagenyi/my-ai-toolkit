@@ -30,6 +30,11 @@
   @keyframes fade { from { opacity: 0; } }
   .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
   .dot-active { box-shadow: 0 0 0 3px #10b98133; }
+  /* tree arrows: legible + state-animated */
+  .dir-arrow { display: inline-block; width: 1.2em; font-size: 16px; line-height: 1;
+    color: #60a5fa; text-align: center; transition: transform .15s ease, color .15s; }
+  .dir-arrow.open { transform: rotate(90deg); color: #bfdbfe; }
+  .tree-row.dir:hover .dir-arrow { color: #93c5fd; }
   /* compact density mode */
   body.compact .home-agent { padding: 8px !important; }
   body.compact .home-agent .text-xs { font-size: 10px; }
@@ -268,7 +273,7 @@ function renderTree(nodes, depth) {
       const defCollapsed = !!groupName;
       html += `<div class="mt-0.5" style="padding-left:${depth * 10}px">
         <div class="tree-row dir cursor-pointer rounded-lg px-2 py-1 text-slate-300 row-hover text-sm ${defCollapsed ? 'opacity-80' : ''}" data-path="${esc(n.path)}">
-          <span class="dir-arrow text-slate-500 mr-1 text-xs">▸</span>${icon} ${label}${defCollapsed ? ' <span class="text-slate-500 text-xs">(grouped)</span>' : ''}</div>
+          <span class="dir-arrow mr-1">▸</span>${icon} ${label}${defCollapsed ? ' <span class="text-slate-500 text-xs">(grouped)</span>' : ''}</div>
         <div class="dir-children ${defCollapsed ? 'hidden' : ''}"></div></div>`;
     } else {
       const t = typeOf(n.name);
@@ -284,7 +289,7 @@ function wireTree(container) {
       const kids = row.nextElementSibling;
       const arrow = row.querySelector('.dir-arrow');
       if (!kids.classList.contains('hidden') && kids.dataset.loaded) {
-        kids.classList.add('hidden'); arrow.textContent = '▸'; return;
+        kids.classList.add('hidden'); arrow.classList.remove('open'); return;
       }
       if (!kids.dataset.loaded) {
         const node = await (await fetch(API + '/api/dir?path=' + encodeURIComponent(row.dataset.path))).json();
@@ -292,7 +297,7 @@ function wireTree(container) {
         kids.dataset.loaded = '1';
         wireTree(kids);
       }
-      kids.classList.remove('hidden'); arrow.textContent = '▾';
+      kids.classList.remove('hidden'); arrow.classList.add('open');
     };
   });
   container.querySelectorAll('.tree-row.file').forEach(row => {
