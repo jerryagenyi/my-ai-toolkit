@@ -30,18 +30,28 @@
   @keyframes fade { from { opacity: 0; } }
   .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
   .dot-active { box-shadow: 0 0 0 3px #10b98133; }
+  /* compact density mode */
+  body.compact .home-agent { padding: 8px !important; }
+  body.compact .home-agent .text-xs { font-size: 10px; }
+  body.compact .home-agent .text-\[11px\] { display: none; }
+  body.compact .tl-item { padding-top: 2px !important; padding-bottom: 2px !important; }
+  body.compact .tl-item .text-sm { font-size: 12px; }
+  body.compact #agent-cards .agent-card { padding: 6px !important; }
+  body.compact .sr-item { padding-top: 6px !important; padding-bottom: 6px !important; }
+  body.compact .rounded-2xl { border-radius: 10px; }
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
 
-<!-- top bar: search-first -->
+<!-- top bar: search-first + density toggle -->
 <header class="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0">
   <button id="menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-800" title="agents">☰</button>
   <h1 class="text-lg font-bold tracking-tight select-none cursor-pointer" onclick="show('home')">Forge<span class="text-blue-400">Hub</span></h1>
   <div class="relative flex-1 max-w-xl">
-    <input id="search" placeholder="Search files, memories, agents…" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+    <input id="search" placeholder="Search files… (by:bot, type:md, today/yesterday)" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-blue-500">
     <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
   </div>
+  <button id="density-btn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300" title="compact / comfortable density">Aa</button>
 </header>
 
 <div class="flex flex-1 min-h-0">
@@ -155,6 +165,16 @@ function show(view) {
 }
 document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => show(b.dataset.nav));
 $('#menu-btn').onclick = () => show(VIEW === 'agents' ? 'files' : 'agents');
+$('#density-btn').onclick = () => {
+  document.body.classList.toggle('compact');
+  const on = document.body.classList.contains('compact');
+  localStorage.setItem('forgehub-compact', on ? '1' : '0');
+  $('#density-btn').classList.toggle('bg-blue-900', on);
+};
+if (localStorage.getItem('forgehub-compact') === '1') {
+  document.body.classList.add('compact');
+  $('#density-btn').classList.add('bg-blue-900');
+}
 
 // ---------- agents panel ----------
 async function loadOverview() {
@@ -309,6 +329,7 @@ async function openFile(path, row) {
   const t = typeOf(data.name);
   const head = `<div class="text-xs text-slate-500 mb-3 flex flex-wrap gap-2 items-baseline">
     <span>${t.icon} <span class="${t.cls}">${t.label}</span></span>
+    ${data.bot ? `<span class="badge bg-slate-800 text-blue-300">🤖 ${esc(data.bot)}</span>` : ''}
     <span class="truncate">${esc(data.path)}</span>
     <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span></div>`;
   if (data.kind === 'markdown') {
@@ -369,13 +390,34 @@ async function doSearch(q) {
   show('search');
   const v = $('#search-view');
   v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse p-4">searching…</div>';
-  const results = await (await fetch(API + '/api/search?scope=' + encodeURIComponent(SCOPE) + '&q=' + encodeURIComponent(q))).json();
+  // command-style operators: by:<bot>, type:<ext>, today/yesterday/week
+  let botFilter = null, typeFilter = null, timeFilter = null;
+  const words = [];
+  for (const tok of q.split(/\s+/)) {
+    const m = tok.match(/^(by|type):(.+)$/i);
+    if (m && m[1].toLowerCase() === 'by') { botFilter = m[2].toLowerCase(); continue; }
+    if (m) { typeFilter = m[2].toLowerCase().replace(/^\./, ''); continue; }
+    if (/^(today|yesterday|week)$/i.test(tok)) { timeFilter = tok.toLowerCase(); continue; }
+    if (tok) words.push(tok);
+  }
+  const qText = words.join(' ');
+  let results = qText.length >= 2
+    ? await (await fetch(API + '/api/search?scope=' + encodeURIComponent(SCOPE) + '&q=' + encodeURIComponent(qText))).json()
+    : await (await fetch(API + '/api/recent?scope=all&limit=200')).json();
+  if (botFilter) results = results.filter(r => (r.bot || '').toLowerCase().includes(botFilter));
+  if (typeFilter) results = results.filter(r => (r.path.split('.').pop() || '').toLowerCase() === typeFilter);
+  if (timeFilter) {
+    const span = {today: 1, yesterday: 2, week: 7}[timeFilter] * 86400 * 1000;
+    results = results.filter(r => r.mtime && (Date.now() - r.mtime * 1000) < span);
+  }
+  const applied = [botFilter && 'by:' + botFilter, typeFilter && 'type:' + typeFilter,
+    timeFilter && timeFilter].filter(Boolean).join(' · ');
   v.innerHTML = `<div class="max-w-3xl mx-auto">
-    <div class="text-xs text-slate-500 mb-3">${results.length} result(s) for “${esc(q)}”</div>
+    <div class="text-xs text-slate-500 mb-3">${results.length} result(s)${applied ? ' · filters: ' + esc(applied) : ''}${qText ? ' for “' + esc(qText) + '”' : ' · latest files'}</div>
     <div class="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">` +
     (results.map(r => { const t = typeOf(r.path); return `
       <div class="sr-item row-hover cursor-pointer px-4 py-3" data-path="${esc(r.path)}">
-        <div class="flex items-center gap-2 text-slate-200 text-sm">${t.icon} <span class="truncate">${esc(r.path)}</span></div>
+        <div class="flex items-center gap-2 text-slate-200 text-sm">${t.icon} <span class="truncate">${esc(r.path)}</span>${r.bot ? `<span class="badge bg-slate-800 text-slate-400 shrink-0">${esc(r.bot)}</span>` : ''}</div>
         ${r.snippet ? `<div class="text-xs text-slate-500 mt-1 font-mono truncate">L${r.line}: ${esc(r.snippet)}</div>` : ''}
         <div class="text-[11px] text-slate-600 mt-0.5">${fmtTime(r.mtime)}</div>
       </div>`; }).join('') || '<div class="px-4 py-6 text-slate-500 text-sm text-center">nothing found</div>') +

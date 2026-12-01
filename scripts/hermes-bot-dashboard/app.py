@@ -22,7 +22,7 @@ MAX_TEXT = 512 * 1024          # refuse to inline text beyond this
 MAX_WALK = 30000               # total files per bot scan
 MAX_TREE_CHILDREN = 400
 
-app = FastAPI(title='MausHub')
+app = FastAPI(title='ForgeHub')
 
 # ---------- discovery ----------
 def load_bots():
@@ -80,6 +80,19 @@ def bot_by_id(bid):
         if b['id'] == bid:
             return b
     raise HTTPException(404, 'unknown bot')
+
+def owner_bot(path):
+    """Which bot owns a given file path (provenance)."""
+    try:
+        real = os.path.realpath(path)
+    except OSError:
+        return None
+    for b in BOTS:
+        for _, root in b['roots']:
+            r = os.path.realpath(root)
+            if real == r or real.startswith(r.rstrip('/') + '/'):
+                return b['name']
+    return None
 
 def walk_files(roots):
     n, out = 0, []
@@ -269,7 +282,7 @@ def api_file(path: str = Query(...)):
     ext = os.path.splitext(real)[1].lower()
     st = os.stat(real)
     meta = {'path': real, 'name': os.path.basename(real), 'size': st.st_size,
-            'mtime': st.st_mtime, 'ext': ext}
+            'mtime': st.st_mtime, 'ext': ext, 'bot': owner_bot(real)}
     if ext == '.docx':
         return {**meta, 'kind': 'docx', 'html': docx_to_html(real)}
     if ext == '.pdf':
@@ -301,7 +314,8 @@ def api_search(q: str = Query(..., min_length=2), scope: str = Query('all')):
                 continue
         if name_hit or snippet:
             results.append({'path': p, 'name_hit': name_hit, 'mtime': m,
-                            'line': line_no, 'snippet': snippet})
+                            'line': line_no, 'snippet': snippet,
+                            'bot': owner_bot(p)})
             if len(results) >= 80:
                 break
     return results
