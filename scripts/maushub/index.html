@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>MausHub</title>
+<link rel="icon" href="data:,">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<style>
+  body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+         -webkit-tap-highlight-color: transparent; }
+  #viewer pre { counter-reset: line; }
+  #viewer pre .ln { display: inline-block; width: 3em; color: #64748b; user-select: none;
+    text-align: right; padding-right: 1em; font-size: 11px; }
+  .docx-body, .md-body { max-width: 46rem; line-height: 1.65; }
+  .docx-body h2, .docx-body h3 { font-weight: 600; margin: 1.2em 0 .4em; }
+  .docx-body p { margin: .6em 0; }
+  .md-body pre { background: #0d1117; border-radius: 10px; padding: 14px; overflow-x: auto; }
+  .md-body code { font-size: 13px; }
+  .md-body table { border-collapse: collapse; }
+  .md-body th, .md-body td { border: 1px solid #334155; padding: 4px 10px; }
+  .md-body h1 { font-size: 1.6rem; font-weight: 700; margin: .8em 0 .4em; }
+  .md-body h2 { font-size: 1.3rem; font-weight: 650; margin: .8em 0 .4em; }
+  .md-body h3 { font-size: 1.1rem; font-weight: 600; }
+  .row-hover:hover { background: #1e293b; }
+  .fade-in { animation: fade .18s ease; }
+  @keyframes fade { from { opacity: 0; } }
+  .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
+  .dot-active { box-shadow: 0 0 0 3px #10b98133; }
+</style>
+</head>
+<body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
+
+<!-- top bar: search-first -->
+<header class="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0">
+  <button id="menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-800" title="agents">☰</button>
+  <h1 class="text-lg font-bold tracking-tight select-none cursor-pointer" onclick="show('home')">Maus<span class="text-blue-400">Hub</span></h1>
+  <div class="relative flex-1 max-w-xl">
+    <input id="search" placeholder="Search files, memories, agents…" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+    <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
+  </div>
+</header>
+
+<div class="flex flex-1 min-h-0">
+
+  <!-- left panel: agents (drawer on mobile, rail on desktop) -->
+  <aside id="agents-panel" class="w-64 border-r border-slate-800 overflow-y-auto shrink-0 bg-slate-900/40 hidden lg:flex flex-col">
+    <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold px-3 pt-3 pb-1">Agents</div>
+    <div id="agent-cards" class="px-2 pb-4 space-y-1"></div>
+  </aside>
+
+  <!-- main -->
+  <main class="flex-1 flex flex-col min-w-0 relative">
+
+    <!-- HOME view -->
+    <section id="home-view" class="flex-1 overflow-y-auto p-4 md:p-6">
+      <div id="home-content"><div class="text-slate-500 text-sm animate-pulse">loading…</div></div>
+    </section>
+
+    <!-- FILES view -->
+    <section id="files-view" class="flex-1 flex min-h-0 hidden">
+      <div id="tree-pane" class="w-72 md:w-80 border-r border-slate-800 overflow-y-auto p-2 shrink-0 hidden md:block"></div>
+      <div id="viewer" class="flex-1 overflow-auto p-4 md:p-6">
+        <div class="text-slate-500 text-sm">Pick a file to preview it here.</div>
+      </div>
+    </section>
+
+    <!-- ACTIVITY view -->
+    <section id="activity-view" class="flex-1 overflow-y-auto p-4 hidden"></section>
+
+    <!-- SEARCH view -->
+    <section id="search-view" class="flex-1 overflow-y-auto p-4 hidden"></section>
+  </main>
+</div>
+
+<!-- mobile bottom nav -->
+<nav class="md:hidden fixed bottom-0 inset-x-0 bg-slate-900 border-t border-slate-800 flex justify-around py-1 pb-[max(4px,env(safe-area-inset-bottom))] z-20">
+  <button data-nav="home" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">🏠</span>Home</button>
+  <button data-nav="agents" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">🤖</span>Agents</button>
+  <button data-nav="files" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">📂</span>Files</button>
+  <button data-nav="activity" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">📡</span>Activity</button>
+</nav>
+<div class="md:hidden h-14 shrink-0"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+let SCOPE = 'all', BOTS = [], VIEW = 'home';
+
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts < 1e12 ? ts * 1000 : ts);
+  const diff = (Date.now() - d.getTime()) / 1000;
+  if (diff < 60) return 'just now';
+  if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+  if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+  return d.toLocaleDateString(undefined, {day: 'numeric', month: 'short'}) + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+}
+function fmtSize(b) {
+  if (b == null) return '';
+  if (b < 1024) return b + ' B';
+  if (b < 1048576) return (b / 1024).toFixed(1) + ' KB';
+  return (b / 1048576).toFixed(1) + ' MB';
+}
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// file type signals
+const TYPES = {
+  md:    {icon: '📝', cls: 'text-emerald-400', label: 'Note'},
+  pdf:   {icon: '📕', cls: 'text-red-400',     label: 'Doc'},
+  docx:  {icon: '📘', cls: 'text-blue-400',    label: 'Doc'},
+  py:    {icon: '🐍', cls: 'text-yellow-300',   label: 'Code'},
+  sh:    {icon: '⚙️', cls: 'text-amber-300',    label: 'Script'},
+  js:    {icon: '🟨', cls: 'text-amber-300',    label: 'Code'},
+  ts:    {icon: '🟦', cls: 'text-sky-300',      label: 'Code'},
+  json:  {icon: '📊', cls: 'text-cyan-300',     label: 'Data'},
+  csv:   {icon: '📊', cls: 'text-cyan-300',     label: 'Data'},
+  yaml:  {icon: '🧩', cls: 'text-violet-300',   label: 'Config'},
+  yml:   {icon: '🧩', cls: 'text-violet-300',   label: 'Config'},
+  png:   {icon: '🖼', cls: 'text-pink-300',     label: 'Image'},
+  jpg:   {icon: '🖼', cls: 'text-pink-300',     label: 'Image'},
+  jpeg:  {icon: '🖼', cls: 'text-pink-300',     label: 'Image'},
+  webp:  {icon: '🖼', cls: 'text-pink-300',     label: 'Image'},
+  svg:   {icon: '🖼', cls: 'text-pink-300',     label: 'Image'},
+  wav:   {icon: '🎧', cls: 'text-fuchsia-300',  label: 'Audio'},
+  mp3:   {icon: '🎧', cls: 'text-fuchsia-300',  label: 'Audio'},
+  mp4:   {icon: '🎬', cls: 'text-fuchsia-300',  label: 'Video'},
+};
+function typeOf(name) {
+  const ext = (name.match(/\.([a-z0-9]+)$/i) || [])[1];
+  const e = ext ? ext.toLowerCase() : '';
+  return TYPES[e] || {icon: '📄', cls: 'text-slate-400', label: 'File'};
+}
+
+// ---------- views ----------
+function show(view) {
+  VIEW = view;
+  for (const v of ['home', 'files', 'activity', 'search'])
+    $('#' + v + '-view').classList.toggle('hidden', v !== view);
+  const desktop = window.innerWidth >= 768;
+  $('#tree-pane').classList.toggle('hidden', (view !== 'files') || !desktop);
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    const on = b.dataset.nav === view;
+    b.classList.toggle('text-blue-400', on);
+    b.classList.toggle('text-slate-400', !on);
+  });
+  const wide = window.innerWidth >= 1024;
+  $('#agents-panel').classList.toggle('hidden', !(view === 'agents' || (wide && view !== 'home')));
+  if (view === 'home') renderHome();
+  if (view === 'activity') loadActivity();
+  if (view === 'files' && !$('#tree-pane').dataset.loaded) loadTree();
+}
+document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => show(b.dataset.nav));
+$('#menu-btn').onclick = () => show(VIEW === 'agents' ? 'files' : 'agents');
+
+// ---------- agents panel ----------
+async function loadOverview() {
+  const ov = await (await fetch('/api/overview')).json();
+  BOTS = ov;
+  $('#agent-cards').innerHTML = ov.map(b => `
+    <button data-scope="${b.id}" class="agent-card w-full text-left rounded-xl p-3 row-hover ${SCOPE === b.id ? 'bg-blue-950 ring-1 ring-blue-700' : ''}">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full shrink-0 ${b.status === 'active' ? 'bg-emerald-400 dot-active' : b.status === 'recent' ? 'bg-amber-400' : 'bg-slate-600'}"></span>
+        <span class="font-semibold text-sm">${esc(b.name)}</span>
+        <span class="ml-auto text-[10px] ${b.status === 'active' ? 'text-emerald-400' : 'text-slate-500'}">${b.status}</span>
+      </div>
+      <div class="text-xs text-slate-400 mt-1">${b.today} file${b.today === 1 ? '' : 's'} today · ${b.turns_today} runs · ${b.file_count} total</div>
+      <div class="text-[11px] text-slate-500 mt-0.5">last active ${fmtTime(b.last_active)}</div>
+    </button>`).join('') + `
+    <button data-scope="all" class="agent-card w-full text-left rounded-xl p-3 row-hover ${SCOPE === 'all' ? 'bg-blue-950 ring-1 ring-blue-700' : ''}">
+      <div class="flex items-center gap-2"><span class="font-semibold text-sm">All Bots</span></div>
+      <div class="text-xs text-slate-400 mt-1">everything, every bot</div>
+    </button>`;
+  $('#agent-cards').querySelectorAll('.agent-card').forEach(btn => btn.onclick = () => {
+    SCOPE = btn.dataset.scope;
+    loadOverview(); loadTree(); show('files');
+  });
+  renderHome(ov);
+}
+
+// ---------- home ----------
+async function renderHome(ovArg) {
+  const ov = ovArg || await (await fetch('/api/overview')).json();
+  const rec = await (await fetch('/api/recent?scope=all&limit=25')).json();
+  const totToday = ov.reduce((a, b) => a + b.today, 0);
+  const totTurns = ov.reduce((a, b) => a + b.turns_today, 0);
+  $('#home-content').innerHTML = `
+    <div class="max-w-4xl mx-auto fade-in">
+      <div class="grid grid-cols-3 gap-2 md:gap-3 mb-5">
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 md:p-4">
+          <div class="text-2xl md:text-3xl font-bold text-blue-400">${totToday}</div>
+          <div class="text-xs text-slate-400 mt-1">files touched today</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 md:p-4">
+          <div class="text-2xl md:text-3xl font-bold text-emerald-400">${totTurns}</div>
+          <div class="text-xs text-slate-400 mt-1">agent runs today</div>
+        </div>
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 md:p-4">
+          <div class="text-2xl md:text-3xl font-bold text-violet-400">${ov.filter(b => b.status === 'active').length}</div>
+          <div class="text-xs text-slate-400 mt-1">agents active now</div>
+        </div>
+      </div>
+      <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-2">Agents</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2 mb-6">
+        ${ov.map(b => `
+          <button data-scope="${b.id}" class="home-agent text-left rounded-2xl bg-slate-900 border border-slate-800 p-4 row-hover">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full ${b.status === 'active' ? 'bg-emerald-400 dot-active' : b.status === 'recent' ? 'bg-amber-400' : 'bg-slate-600'}"></span>
+              <span class="font-semibold">${esc(b.name)}</span>
+              <span class="badge ml-auto ${b.status === 'active' ? 'bg-emerald-900 text-emerald-300' : b.status === 'recent' ? 'bg-amber-900 text-amber-300' : 'bg-slate-800 text-slate-400'}">${b.status}</span>
+            </div>
+            <div class="text-xs text-slate-400 mt-2">${b.today} files today · ${b.turns_today} runs · ${b.file_count} total files</div>
+            <div class="text-[11px] text-slate-500 mt-1">${esc(b.title)} · last active ${fmtTime(b.last_active)}</div>
+          </button>`).join('')}
+      </div>
+      <div class="flex items-baseline justify-between mb-2">
+        <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Timeline · latest changes</div>
+        <button onclick="show('activity')" class="text-xs text-blue-400">full activity →</button>
+      </div>
+      <div class="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">
+        ${rec.map(f => { const t = typeOf(f.path); return `
+          <div class="tl-item row-hover cursor-pointer px-4 py-2.5 flex items-center gap-3" data-path="${esc(f.path)}">
+            <span class="text-xs text-slate-500 w-14 shrink-0">${fmtTime(f.mtime)}</span>
+            <span>${t.icon}</span>
+            <span class="text-sm text-slate-200 truncate">${esc(f.path.split('/').pop())}</span>
+            <span class="ml-auto badge bg-slate-800 text-slate-400 shrink-0">${esc(f.bot)}</span>
+          </div>`; }).join('')}
+      </div>
+    </div>`;
+  $('#home-content').querySelectorAll('.home-agent').forEach(btn =>
+    btn.onclick = () => { SCOPE = btn.dataset.scope; loadOverview(); loadTree(); show('files'); });
+  $('#home-content').querySelectorAll('.tl-item').forEach(row =>
+    row.onclick = () => { show('files'); openFile(row.dataset.path); });
+}
+
+// ---------- tree (skills and system dirs grouped + collapsed) ----------
+const SYSTEM_DIRS = {skills: 'Skills', '.claude': 'Claude config', '.agents': 'Agents config'};
+function renderTree(nodes, depth) {
+  let html = '';
+  for (const n of nodes) {
+    if (n.type === 'dir') {
+      const groupName = SYSTEM_DIRS[n.name];
+      const label = groupName ? groupName : esc(n.name);
+      const icon = groupName ? '📦' : '📁';
+      const defCollapsed = !!groupName;
+      html += `<div class="mt-0.5" style="padding-left:${depth * 10}px">
+        <div class="tree-row dir cursor-pointer rounded-lg px-2 py-1 text-slate-300 row-hover text-sm ${defCollapsed ? 'opacity-80' : ''}" data-path="${esc(n.path)}">
+          <span class="dir-arrow text-slate-500 mr-1 text-xs">▸</span>${icon} ${label}${defCollapsed ? ' <span class="text-slate-500 text-xs">(grouped)</span>' : ''}</div>
+        <div class="dir-children ${defCollapsed ? 'hidden' : ''}"></div></div>`;
+    } else {
+      const t = typeOf(n.name);
+      html += `<div class="tree-row file cursor-pointer rounded-lg px-2 py-1 ${t.cls} row-hover truncate text-sm" style="padding-left:${(depth + 1) * 10 + 20}px" data-path="${esc(n.path)}" title="${esc(n.name)} · ${fmtSize(n.size)} · ${fmtTime(n.mtime)}">
+        ${t.icon} <span class="text-slate-300">${esc(n.name)}</span></div>`;
+    }
+  }
+  return html;
+}
+function wireTree(container) {
+  container.querySelectorAll('.tree-row.dir').forEach(row => {
+    row.onclick = async () => {
+      const kids = row.nextElementSibling;
+      const arrow = row.querySelector('.dir-arrow');
+      if (!kids.classList.contains('hidden') && kids.dataset.loaded) {
+        kids.classList.add('hidden'); arrow.textContent = '▸'; return;
+      }
+      if (!kids.dataset.loaded) {
+        const node = await (await fetch('/api/dir?path=' + encodeURIComponent(row.dataset.path))).json();
+        kids.innerHTML = renderTree(node.children, 0);
+        kids.dataset.loaded = '1';
+        wireTree(kids);
+      }
+      kids.classList.remove('hidden'); arrow.textContent = '▾';
+    };
+  });
+  container.querySelectorAll('.tree-row.file').forEach(row => {
+    row.onclick = () => openFile(row.dataset.path, row);
+  });
+}
+async function loadTree() {
+  const roots = await (await fetch('/api/tree?scope=' + encodeURIComponent(SCOPE))).json();
+  const pane = $('#tree-pane');
+  pane.innerHTML = renderTree(roots, 0);
+  pane.dataset.loaded = '1';
+  wireTree(pane);
+}
+
+// ---------- viewer ----------
+async function openFile(path, row) {
+  document.querySelectorAll('.tree-row.active').forEach(r => r.classList.remove('active'));
+  if (row) row.classList.add('active');
+  show('files');
+  $('#viewer').classList.remove('hidden');
+  const v = $('#viewer');
+  v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse">loading…</div>';
+  const res = await fetch('/api/file?path=' + encodeURIComponent(path));
+  const ctype = res.headers.get('content-type') || '';
+  if (ctype.startsWith('application/pdf')) {
+    v.innerHTML = `<div class="h-full -m-4 md:-m-6"><iframe src="/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
+    return;
+  }
+  if (ctype.startsWith('image/')) {
+    v.innerHTML = `<div class="flex justify-center"><img src="/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
+    return;
+  }
+  const data = await res.json();
+  const t = typeOf(data.name);
+  const head = `<div class="text-xs text-slate-500 mb-3 flex flex-wrap gap-2 items-baseline">
+    <span>${t.icon} <span class="${t.cls}">${t.label}</span></span>
+    <span class="truncate">${esc(data.path)}</span>
+    <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span></div>`;
+  if (data.kind === 'markdown') {
+    const body = data.content.replace(/^---\n[^\n]*\n[^\n]*\n---\n/s, '');
+    v.innerHTML = head + `<div class="md-body fade-in">${marked.parse(body)}</div>`;
+    v.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+  } else if (data.kind === 'docx') {
+    v.innerHTML = head + `<div class="docx-body fade-in">${data.html}</div>`;
+  } else if (data.kind === 'text') {
+    let body;
+    if (data.code) {
+      const lang = ({'.py': 'python', '.sh': 'bash', '.js': 'javascript', '.ts': 'typescript',
+        '.json': 'json', '.yaml': 'yaml', '.yml': 'yaml', '.html': 'xml', '.css': 'css',
+        '.sql': 'sql', '.csv': 'csv', '.toml': 'ini', '.ini': 'ini', '.xml': 'xml'}[data.ext]) || 'plaintext';
+      const hl = hljs.highlight(data.content.slice(0, 200000), {language: lang}).value
+        .split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${l}`).join('\n');
+      body = `<div class="relative"><button id="copy-btn" class="absolute right-2 top-2 bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded-lg">Copy</button>
+        <pre class="text-xs leading-5 overflow-x-auto"><code>${hl}</code></pre></div>`;
+    } else {
+      body = `<pre class="text-xs leading-5 whitespace-pre-wrap">${data.content.split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${esc(l)}`).join('\n')}</pre>`;
+    }
+    v.innerHTML = head + body;
+    const btn = $('#copy-btn');
+    if (btn) btn.onclick = () => { navigator.clipboard.writeText(data.content); btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = 'Copy', 1500); };
+  } else {
+    v.innerHTML = head + `<div class="text-slate-500">binary file (${fmtSize(data.size)}) — no preview</div>`;
+  }
+}
+
+// ---------- activity ----------
+async function loadActivity() {
+  const items = await (await fetch('/api/activity?scope=' + encodeURIComponent(SCOPE))).json();
+  const scopeName = SCOPE === 'all' ? 'all agents' : esc((BOTS.find(b => b.id === SCOPE) || {}).name || SCOPE);
+  $('#activity-view').innerHTML = `<div class="max-w-3xl mx-auto">
+    <div class="text-xs uppercase tracking-wider text-slate-500 font-semibold mb-3">Activity · ${scopeName}</div>
+    <div class="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">` +
+    (items.map(it => `
+      <div class="px-4 py-3 row-hover">
+        <div class="flex gap-2 items-baseline flex-wrap">
+          <span class="text-xs ${it.kind === 'user_text' ? 'text-blue-400' : it.kind === 'turn' ? 'text-slate-600' : 'text-emerald-400'}">
+            ${it.kind === 'user_text' ? '👤' : it.kind === 'turn' ? '⟳' : '🤖'} ${esc(it.bot)}</span>
+          <span class="text-xs text-slate-500">${fmtTime(new Date(it.ts).getTime())}</span>
+        </div>
+        <div class="text-sm text-slate-300 mt-1">${esc(it.text)}</div>
+      </div>`).join('') || '<div class="px-4 py-6 text-slate-500 text-sm text-center">no activity in this scope yet</div>') +
+    `</div></div>`;
+}
+
+// ---------- search ----------
+let searchTimer;
+$('#search').oninput = () => {
+  clearTimeout(searchTimer);
+  const q = $('#search').value.trim();
+  if (q.length < 2) { if (VIEW === 'search') show('home'); return; }
+  searchTimer = setTimeout(() => doSearch(q), 300);
+};
+async function doSearch(q) {
+  show('search');
+  const v = $('#search-view');
+  v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse p-4">searching…</div>';
+  const results = await (await fetch('/api/search?scope=' + encodeURIComponent(SCOPE) + '&q=' + encodeURIComponent(q))).json();
+  v.innerHTML = `<div class="max-w-3xl mx-auto">
+    <div class="text-xs text-slate-500 mb-3">${results.length} result(s) for “${esc(q)}”</div>
+    <div class="rounded-2xl bg-slate-900 border border-slate-800 divide-y divide-slate-800">` +
+    (results.map(r => { const t = typeOf(r.path); return `
+      <div class="sr-item row-hover cursor-pointer px-4 py-3" data-path="${esc(r.path)}">
+        <div class="flex items-center gap-2 text-slate-200 text-sm">${t.icon} <span class="truncate">${esc(r.path)}</span></div>
+        ${r.snippet ? `<div class="text-xs text-slate-500 mt-1 font-mono truncate">L${r.line}: ${esc(r.snippet)}</div>` : ''}
+        <div class="text-[11px] text-slate-600 mt-0.5">${fmtTime(r.mtime)}</div>
+      </div>`; }).join('') || '<div class="px-4 py-6 text-slate-500 text-sm text-center">nothing found</div>') +
+    `</div></div>`;
+  v.querySelectorAll('.sr-item').forEach(row => row.onclick = () => openFile(row.dataset.path));
+}
+
+show('home');
+loadOverview();
+</script>
+</body>
+</html>

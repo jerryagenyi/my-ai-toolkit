@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(for dir:*)",
+      "Bash(do touch:*)",
+      "Bash(done)",
+      "Bash(find /c/Users/Username/Documents/github/my-ai-toolkit/foundation -name *.md -type f)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git rm:*)",
+      "Bash(git push:*)",
+      "Bash(ssh es:*)",
+      "WebFetch(domain:cursor.com)"
+    ]
+  }
+}

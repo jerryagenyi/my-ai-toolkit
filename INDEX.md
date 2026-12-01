@@ -62,6 +62,13 @@ across repos or agents, vendor/document it here. Open candidates:
 - **pressure-checklist gate + enforce-PRs-on-main** — LANStreamer / devops practices
 - **append-only versioning rule** — devops practices schema
 
+2026-11-07, dotunroy-blog (headless WP → CF Pages migration) — candidates:
+- **wsrv.nl image loader** (`src/lib/wsrv-loader.ts` + `next.config` loader wiring) — free next/image optimization for static-export sites; drop-in
+- **strip-router-data script** (`scripts/strip-router-data.mjs` + `build:deploy`) — keeps Next static exports under Cloudflare Pages' 20,000-file cap; router degrades to MPA nav cleanly
+- **WP deploy-hook + CORS mu-plugins** (`infra/wp-mu-plugins/`) — publish→rebuild webhook and origin-CORS with late-override for legacy `.htaccess` header fights
+- **resilient SSG build-fetch pattern** (`src/lib/wp/client.ts`) — disk-shared warm cache across forked build workers, cursor pagination under `first:100` caps, retry+backoff+pacing for 503-prone shared hosts, per-build cache-bust stamps vs stale edge caches
+- **CF Pages 20k/2-build-worker/preset-reset gotchas** — `docs/developer-guide.md` §5 incident log; worth distilling into a cloudflare-pages playbook note
+
 2026-10-30: UI/UX audit suite harvested direct from upstream (mastepanoski/claude-skills); same evening consolidated into ONE `ux` router skill (7 modes absorbed, originals removed from live skill dirs) — see `uiux/README.md`.
 
 Already harvested here: `security-audit` + `benchmark-practices` skills, incident-log
@@ -95,3 +102,4 @@ project repos (ls2 etc.) keep thin pointers + project-specific takeaways.
 - [ ] **Hardware gate** — no GPU purchase until a project demands *daily* CUDA or 24/7 big-model serving; rent first (`cloud-gpu-options.md`)
 
 *Review cadence: glance when opening the repo; full refresh monthly or after any capture lands.*
+- scripts/maushub/ — MausHub: reusable read-only OpenMausBot visualiser (FastAPI + single-page frontend, env-configurable OMB_HOME/PORT); deployed on forge at ts.net/maushub, built 1 Dec 2026

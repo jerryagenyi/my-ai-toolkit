@@ -463,3 +463,13 @@ Ordered from closest to furthest from MVP. **Rule:** every expansion must improv
 ---
 
 *This document is a working brief, not a spec. It should be revised as the repo evolves and as canonical issues start to reveal real patterns.*
+
+## Skills backlog - from Parker YouTube video (youtu.be/gcQCedWUHkE, Dec 2026)
+Decision Dec 2026: NOT installed - existing coverage judged sufficient. Revisit on prune day.
+- Eddie Osman Agent Skills (25-skill bundle) - covered by engineering-workflows, TDD, plan, simplify-code, requesting-code-review
+- Agent Reach (browse/YouTube/GitHub) - covered by browser_use, xurl, gh CLI, youtube-content
+- Defle (clean web reading) - covered by web_extract + blocked-page-recovery
+- Caveman (concise answers) - already the house reply style, not a skill
+- Grill Me (challenge plans before execution) - closest to a genuine gap; consider a small custom skill when planning big builds
+- Open Montage (narrated video production) - own pipeline already built (ukrio course video, PIL/ffmpeg + Gemini TTS)
+- Composio (Gmail/Calendar/Sheets/Notion hub) - native MCP + manage_connections cover this; real option only if those apps ever need wiring
