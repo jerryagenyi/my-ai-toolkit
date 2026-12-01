@@ -1,4 +1,4 @@
-# MausHub — reusable multi-agent file & activity visualiser
+# hermes-bot-dashboard (deployed on forge as ForgeHub) — reusable multi-agent file & activity visualiser
 
 A lightweight, read-only web dashboard for OpenMausBot deployments: browse every
 bot's workspace, task workspaces and files, preview documents, search content,

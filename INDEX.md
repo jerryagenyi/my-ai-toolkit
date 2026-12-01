@@ -102,4 +102,4 @@ project repos (ls2 etc.) keep thin pointers + project-specific takeaways.
 - [ ] **Hardware gate** — no GPU purchase until a project demands *daily* CUDA or 24/7 big-model serving; rent first (`cloud-gpu-options.md`)
 
 *Review cadence: glance when opening the repo; full refresh monthly or after any capture lands.*
-- scripts/maushub/ — MausHub: reusable read-only OpenMausBot visualiser (FastAPI + single-page frontend, env-configurable OMB_HOME/PORT); deployed on forge at ts.net/maushub, built 1 Dec 2026
+- scripts/hermes-bot-dashboard/ — hermes-bot-dashboard (ForgeHub on forge): reusable read-only OpenMausBot visualiser (FastAPI + single-page frontend, env-configurable OMB_HOME/PORT); deployed on forge at ts.net/maushub, built 1 Dec 2026
