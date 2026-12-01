@@ -338,7 +338,7 @@ async function openFile(path, row) {
     <span class="truncate">${esc(data.path)}</span>
     <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span></div>`;
   if (data.kind === 'markdown') {
-    const body = data.content.replace(/^---\n[^\n]*\n[^\n]*\n---\n/s, '');
+    const body = data.content.replace(/^---\n.*?\n---\n/s, '');
     v.innerHTML = head + `<div class="md-body fade-in">${marked.parse(body)}</div>`;
     v.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
   } else if (data.kind === 'docx') {
