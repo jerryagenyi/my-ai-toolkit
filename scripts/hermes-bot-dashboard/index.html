@@ -35,6 +35,8 @@
     color: #60a5fa; text-align: center; transition: transform .15s ease, color .15s; }
   .dir-arrow.open { transform: rotate(90deg); color: #bfdbfe; }
   .tree-row.dir:hover .dir-arrow { color: #93c5fd; }
+  /* real nesting: each level's children indent one step */
+  .dir-children { padding-left: 14px; }
   /* compact density mode */
   body.compact .home-agent { padding: 8px !important; }
   body.compact .home-agent .text-xs { font-size: 10px; }
@@ -262,13 +264,13 @@ async function renderHome(ovArg) {
 }
 
 // ---------- tree (skills and system dirs grouped + collapsed) ----------
-const SYSTEM_DIRS = {skills: 'Skills', '.claude': 'Claude config', '.agents': 'Agents config'};
+const SYSTEM_DIRS = {skills: 'Skills', '.claude': 'Claude config', '.agents': 'Agents config', '.openmausbot-secrets': 'Bot secrets', '.grok': 'Grok config'};
 function renderTree(nodes, depth) {
   let html = '';
   for (const n of nodes) {
     if (n.type === 'dir') {
       const groupName = SYSTEM_DIRS[n.name];
-      const label = groupName ? groupName : esc(n.name);
+      const label = groupName ? groupName : esc(n.name.replace(/: [0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, ''));
       const icon = groupName ? '📦' : '📁';
       const defCollapsed = !!groupName;
       html += `<div class="mt-0.5" style="padding-left:${depth * 10}px">
