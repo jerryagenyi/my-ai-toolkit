@@ -42,7 +42,7 @@
   body { height: 100dvh; }
   body.h-screen { height: 100dvh; }
   main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  #files-view { display: flex; min-height: 0; }
+  #files-view:not(.hidden) { display: flex; min-height: 0; }
   #home-view, #activity-view, #search-view { flex: 1 1 0%; min-height: 0; }
   #viewer { flex: 1 1 0%; min-width: 0; }
   #tree-pane, #viewer { min-height: 0; }
@@ -67,8 +67,9 @@
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
 
-<!-- top bar: search-first + density toggle -->
+<!-- top bar: back, search-first, density toggle -->
 <header class="flex items-center gap-2 px-3 py-2 border-b border-slate-800 shrink-0">
+  <button id="back-btn" class="hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700" title="back">←</button>
   <button id="menu-btn" class="lg:hidden p-2 rounded-lg bg-slate-800" title="agents">☰</button>
   <h1 class="text-lg font-bold tracking-tight select-none cursor-pointer" onclick="show('home')">Forge<span class="text-blue-400">Hub</span></h1>
   <div class="relative flex-1 max-w-xl">
@@ -169,13 +170,19 @@ function typeOf(name) {
 }
 
 // ---------- views ----------
-function show(view) {
+let HIST = [];
+function show(view, noHist) {
+  if (!noHist && VIEW && VIEW !== view) {
+    HIST.push(VIEW);
+    if (HIST.length > 12) HIST.shift();
+  }
   VIEW = view;
   for (const v of ['home', 'files', 'activity', 'search'])
     $('#' + v + '-view').classList.toggle('hidden', v !== view);
   const desktop = window.innerWidth >= 768;
   $('#tree-pane').classList.toggle('hidden', view !== 'files');
   $('#viewer').classList.toggle('hidden', (view !== 'files') || !desktop);
+  $('#back-btn').classList.toggle('hidden', HIST.length === 0);
   document.querySelectorAll('.nav-btn').forEach(b => {
     const on = b.dataset.nav === view;
     b.classList.toggle('text-blue-400', on);
@@ -188,6 +195,7 @@ function show(view) {
   if (view === 'files' && !$('#tree-pane').dataset.loaded) loadTree();
 }
 document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => show(b.dataset.nav));
+$('#back-btn').onclick = () => { const v = HIST.pop(); if (v) show(v, true); };
 $('#menu-btn').onclick = () => show(VIEW === 'agents' ? 'files' : 'agents');
 $('#density-btn').onclick = () => {
   document.body.classList.toggle('compact');
