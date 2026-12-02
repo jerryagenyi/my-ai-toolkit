@@ -37,6 +37,23 @@
   .tree-row.dir:hover .dir-arrow { color: #93c5fd; }
   /* real nesting: each level's children indent one step */
   .dir-children { padding-left: 14px; }
+  /* critical layout/scrolling: native CSS so scrolling survives even if the
+     Tailwind CDN is slow or unavailable, and dvh fixes the mobile URL-bar gap */
+  body { height: 100dvh; }
+  body.h-screen { height: 100dvh; }
+  main { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  #files-view { display: flex; min-height: 0; }
+  #home-view, #activity-view, #search-view { flex: 1 1 0%; min-height: 0; }
+  #viewer { flex: 1 1 0%; min-width: 0; }
+  #tree-pane, #viewer { min-height: 0; }
+  #home-view, #activity-view, #search-view, #viewer, #tree-pane, #agents-panel {
+    overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+  body { display: flex; flex-direction: column; overflow: hidden; }
+  /* mobile: clear the fixed bottom nav inside every scrollable area */
+  @media (max-width: 767px) {
+    #home-view, #activity-view, #search-view, #viewer, #tree-pane, #agents-panel {
+      padding-bottom: 84px; }
+  }
   /* compact density mode */
   body.compact .home-agent { padding: 8px !important; }
   body.compact .home-agent .text-xs { font-size: 10px; }
@@ -100,7 +117,6 @@
   <button data-nav="files" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">📂</span>Files</button>
   <button data-nav="activity" class="nav-btn flex flex-col items-center text-[11px] px-4 py-1"><span class="text-lg">📡</span>Activity</button>
 </nav>
-<div class="md:hidden h-14 shrink-0"></div>
 
 <script>
 const $ = s => document.querySelector(s);
