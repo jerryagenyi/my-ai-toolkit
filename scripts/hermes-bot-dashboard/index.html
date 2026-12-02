@@ -79,7 +79,7 @@
 
     <!-- FILES view -->
     <section id="files-view" class="flex-1 flex min-h-0 hidden">
-      <div id="tree-pane" class="w-72 md:w-80 border-r border-slate-800 overflow-y-auto p-2 shrink-0 hidden md:block"></div>
+      <div id="tree-pane" class="w-full md:w-80 md:border-r border-slate-800 overflow-y-auto p-2 shrink-0 hidden"></div>
       <div id="viewer" class="flex-1 overflow-auto p-4 md:p-6">
         <div class="text-slate-500 text-sm">Pick a file to preview it here.</div>
       </div>
@@ -158,7 +158,8 @@ function show(view) {
   for (const v of ['home', 'files', 'activity', 'search'])
     $('#' + v + '-view').classList.toggle('hidden', v !== view);
   const desktop = window.innerWidth >= 768;
-  $('#tree-pane').classList.toggle('hidden', (view !== 'files') || !desktop);
+  $('#tree-pane').classList.toggle('hidden', view !== 'files');
+  $('#viewer').classList.toggle('hidden', (view !== 'files') || !desktop);
   document.querySelectorAll('.nav-btn').forEach(b => {
     const on = b.dataset.nav === view;
     b.classList.toggle('text-blue-400', on);
@@ -319,17 +320,23 @@ async function openFile(path, row) {
   document.querySelectorAll('.tree-row.active').forEach(r => r.classList.remove('active'));
   if (row) row.classList.add('active');
   show('files');
+  const mobile = window.innerWidth < 768;
+  if (mobile) { $('#tree-pane').classList.add('hidden'); $('#viewer').classList.remove('hidden'); }
+  const BACK = mobile ? '<button id="file-back" class="md:hidden mb-2 bg-slate-800 hover:bg-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold">← All files</button>' : '';
+  const wireBack = () => { const b = $('#file-back'); if (b) b.onclick = () => { $('#viewer').classList.add('hidden'); $('#tree-pane').classList.remove('hidden'); }; };
   $('#viewer').classList.remove('hidden');
   const v = $('#viewer');
   v.innerHTML = '<div class="text-slate-500 text-sm animate-pulse">loading…</div>';
   const res = await fetch(API + '/api/file?path=' + encodeURIComponent(path));
   const ctype = res.headers.get('content-type') || '';
   if (ctype.startsWith('application/pdf')) {
-    v.innerHTML = `<div class="h-full -m-4 md:-m-6"><iframe src="${API}/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
+    v.innerHTML = BACK + `<div class="h-full -m-4 md:-m-6" style="height:calc(100vh - 170px)"><iframe src="${API}/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
+    wireBack();
     return;
   }
   if (ctype.startsWith('image/')) {
-    v.innerHTML = `<div class="flex justify-center"><img src="${API}/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
+    v.innerHTML = BACK + `<div class="flex justify-center"><img src="${API}/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
+    wireBack();
     return;
   }
   const data = await res.json();
@@ -341,10 +348,12 @@ async function openFile(path, row) {
     <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span></div>`;
   if (data.kind === 'markdown') {
     const body = data.content.replace(/^---\n.*?\n---\n/s, '');
-    v.innerHTML = head + `<div class="md-body fade-in">${marked.parse(body)}</div>`;
+    v.innerHTML = BACK + head + `<div class="md-body fade-in">${marked.parse(body)}</div>`;
+    wireBack();
     v.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
   } else if (data.kind === 'docx') {
-    v.innerHTML = head + `<div class="docx-body fade-in">${data.html}</div>`;
+    v.innerHTML = BACK + head + `<div class="docx-body fade-in">${data.html}</div>`;
+    wireBack();
   } else if (data.kind === 'text') {
     let body;
     if (data.code) {
@@ -358,11 +367,13 @@ async function openFile(path, row) {
     } else {
       body = `<pre class="text-xs leading-5 whitespace-pre-wrap">${data.content.split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${esc(l)}`).join('\n')}</pre>`;
     }
-    v.innerHTML = head + body;
+    v.innerHTML = BACK + head + body;
+    wireBack();
     const btn = $('#copy-btn');
     if (btn) btn.onclick = () => { navigator.clipboard.writeText(data.content); btn.textContent = 'Copied ✓'; setTimeout(() => btn.textContent = 'Copy', 1500); };
   } else {
-    v.innerHTML = head + `<div class="text-slate-500">binary file (${fmtSize(data.size)}) — no preview</div>`;
+    v.innerHTML = BACK + head + `<div class="text-slate-500">binary file (${fmtSize(data.size)}) — no preview</div>`;
+    wireBack();
   }
 }
 
