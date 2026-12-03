@@ -8,7 +8,17 @@
 <script src="https://cdn.tailwindcss.com"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<link rel="stylesheet" id="hljs-css" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+<script>
+  // apply saved/system theme before first paint; swaps the hljs stylesheet to match
+  try {
+    var _t = localStorage.getItem('fh-theme') || (window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+    if (_t === 'light') {
+      document.documentElement.classList.add('light');
+      document.getElementById('hljs-css').href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github.min.css';
+    }
+  } catch (e) {}
+</script>
 <style>
   body { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
          -webkit-tap-highlight-color: transparent; }
@@ -30,6 +40,7 @@
   .nav-btn { border-radius: 0.5rem; transition: background-color 0.15s ease; }
   .nav-btn:hover { background: #1e293b; }
   .nav-btn.on { background: #1e293b66; }
+  .tree-row.active { background: #1e293bb3; }
   .fade-in { animation: fade .18s ease; }
   @keyframes fade { from { opacity: 0; } }
   .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
@@ -67,6 +78,39 @@
   body.compact #agent-cards .agent-card { padding: 6px !important; }
   body.compact .sr-item { padding-top: 6px !important; padding-bottom: 6px !important; }
   body.compact .rounded-2xl { border-radius: 10px; }
+  /* light theme (html.light, set pre-render in <head>) */
+  html.light body { background: #f8fafc; color: #0f172a; }
+  html.light .bg-slate-950 { background-color: #f8fafc !important; }
+  html.light .bg-slate-900\/40 { background-color: rgba(226,232,240,.5) !important; }
+  html.light .bg-slate-900 { background-color: #e2e8f0 !important; }
+  html.light .bg-slate-800 { background-color: #cbd5e1 !important; }
+  html.light .bg-slate-700 { background-color: #94a3b8 !important; }
+  html.light .bg-blue-950 { background-color: #dbeafe !important; }
+  html.light .border-slate-800 { border-color: #cbd5e1 !important; }
+  html.light .border-slate-700 { border-color: #94a3b8 !important; }
+  html.light .divide-slate-800 > :not([hidden]) ~ :not([hidden]) { border-color: #cbd5e1 !important; }
+  html.light .text-slate-100 { color: #0f172a !important; }
+  html.light .text-slate-200 { color: #1e293b !important; }
+  html.light .text-slate-300 { color: #334155 !important; }
+  html.light .text-slate-400 { color: #475569 !important; }
+  html.light .text-slate-500 { color: #64748b !important; }
+  html.light .text-slate-600 { color: #94a3b8 !important; }
+  html.light .text-blue-400 { color: #2563eb !important; }
+  html.light .text-blue-300 { color: #1d4ed8 !important; }
+  html.light .text-violet-400 { color: #7c3aed !important; }
+  html.light .text-violet-300 { color: #6d28d9 !important; }
+  html.light .text-emerald-400 { color: #059669 !important; }
+  html.light .text-emerald-300 { color: #047857 !important; }
+  html.light .text-amber-400 { color: #d97706 !important; }
+  html.light .text-amber-300 { color: #b45309 !important; }
+  html.light .text-fuchsia-300 { color: #a21caf !important; }
+  html.light .row-hover:hover { background: #e2e8f0; }
+  html.light .nav-btn:hover { background: #e2e8f0; }
+  html.light .nav-btn.on { background: rgba(15,23,42,0.08); }
+  html.light .tree-row.active { background: rgba(37,99,235,0.12); }
+  html.light #viewer pre .ln { color: #94a3b8; }
+  html.light .md-body pre { background: #f6f8fa; }
+  html.light .md-body th, html.light .md-body td { border-color: #cbd5e1; }
 </style>
 </head>
 <body class="bg-slate-950 text-slate-100 h-screen flex flex-col overflow-hidden">
@@ -81,6 +125,7 @@
     <span class="absolute left-3 top-2.5 text-slate-500 text-sm">🔍</span>
   </div>
   <button id="density-btn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300" title="compact / comfortable density">Aa</button>
+  <button id="theme-btn" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300" title="light / dark theme">☀️</button>
 </header>
 
 <div class="flex flex-1 min-h-0">
@@ -208,6 +253,14 @@ $('#density-btn').onclick = () => {
   localStorage.setItem('forgehub-compact', on ? '1' : '0');
   $('#density-btn').classList.toggle('bg-blue-900', on);
 };
+$('#theme-btn').onclick = () => setTheme(document.documentElement.classList.contains('light') ? 'dark' : 'light');
+function setTheme(t) {
+  document.documentElement.classList.toggle('light', t === 'light');
+  document.getElementById('hljs-css').href = 'https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/' + (t === 'light' ? 'github' : 'github-dark') + '.min.css';
+  $('#theme-btn').textContent = t === 'light' ? '🌙' : '☀️';
+  try { localStorage.setItem('fh-theme', t); } catch (e) {}
+}
+setTheme(document.documentElement.classList.contains('light') ? 'light' : 'dark');
 if (localStorage.getItem('forgehub-compact') === '1') {
   document.body.classList.add('compact');
   $('#density-btn').classList.add('bg-blue-900');
@@ -342,13 +395,20 @@ async function loadTree() {
   pane.innerHTML = renderTree(roots, 0);
   pane.dataset.loaded = '1';
   wireTree(pane);
+  markActiveRow();
 }
 
 // ---------- viewer ----------
 const dlBtn = (path, name, extra) => `<a href="${API}/api/raw?path=${encodeURIComponent(path)}" download="${esc(name)}" class="bg-slate-800 hover:bg-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold shrink-0 ${extra || ''}" title="Download ${esc(name)}">⬇ Download</a>`;
-async function openFile(path, row) {
+let ACTIVE_FILE = null;
+function markActiveRow() {
   document.querySelectorAll('.tree-row.active').forEach(r => r.classList.remove('active'));
-  if (row) row.classList.add('active');
+  if (!ACTIVE_FILE) return;
+  document.querySelectorAll('.tree-row.file').forEach(r => { if (r.dataset.path === ACTIVE_FILE) r.classList.add('active'); });
+}
+async function openFile(path, row) {
+  ACTIVE_FILE = path;
+  markActiveRow();
   show('files');
   const mobile = window.innerWidth < 768;
   if (mobile) { $('#tree-pane').classList.add('hidden'); $('#viewer').classList.remove('hidden'); }
@@ -391,10 +451,12 @@ async function openFile(path, row) {
       const lang = ({'.py': 'python', '.sh': 'bash', '.js': 'javascript', '.ts': 'typescript',
         '.json': 'json', '.yaml': 'yaml', '.yml': 'yaml', '.html': 'xml', '.css': 'css',
         '.sql': 'sql', '.csv': 'csv', '.toml': 'ini', '.ini': 'ini', '.xml': 'xml'}[data.ext]) || 'plaintext';
-      const hl = hljs.highlight(data.content.slice(0, 200000), {language: lang}).value
+      const hl = (hljs.getLanguage(lang)
+        ? hljs.highlight(data.content.slice(0, 200000), {language: lang}).value
+        : esc(data.content.slice(0, 200000)))
         .split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${l}`).join('\n');
       body = `<div class="relative"><button id="copy-btn" class="absolute right-2 top-2 bg-slate-700 hover:bg-slate-600 text-xs px-2.5 py-1 rounded-lg">Copy</button>
-        <pre class="text-xs leading-5 overflow-x-auto"><code>${hl}</code></pre></div>`;
+        <pre class="text-xs leading-5 overflow-x-auto pt-2 pr-16"><code>${hl}</code></pre></div>`;
     } else {
       body = `<pre class="text-xs leading-5 whitespace-pre-wrap">${data.content.split('\n').map((l, i) => `<span class="ln">${i + 1}</span>${esc(l)}`).join('\n')}</pre>`;
     }
