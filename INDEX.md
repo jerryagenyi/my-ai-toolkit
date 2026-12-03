@@ -2,7 +2,7 @@
 
 > The map of this repo plus the standing checklist of things worth attention. Skim this
 > when returning to the repo; refresh the Front Burner when priorities shift.
-> Last reviewed: 2026-10-29.
+> Last reviewed: 2026-12-03.
 
 ## Content map
 
@@ -48,6 +48,7 @@
 | Where | What |
 |---|---|
 | `playbooks/selfhosted-gha-runners.md` | Per-repo self-hosted GHA runners on ja VPS via Dokploy (canonical infra: `selfhosted-runner` repo) |
+| `playbooks/meetstream-voice-bridge.md` | Live meeting voice-agent bridge on cih (MeetStream WS ↔ VAD/STT/LLM/TTS) — wire protocol, fresh-VPS runbook, provider stack, T1–T6 evidence (canonical repo: `meetstream-voice-bridge`) |
 | `playbooks/repo-self-documentation-checklist.md` | Checklist for keeping repos self-documenting |
 | `principles/narrate-record-generate.md` | Narrate → record → generate working principle |
 
@@ -61,6 +62,11 @@ across repos or agents, vendor/document it here. Open candidates:
 - **design-token linter** — LANStreamer CI check
 - **pressure-checklist gate + enforce-PRs-on-main** — LANStreamer / devops practices
 - **append-only versioning rule** — devops practices schema
+
+2026-12-03, meetstream-voice-bridge — harvested into `playbooks/meetstream-voice-bridge.md`
+(runbook + wire protocol + provider-swappability pattern + Silero/bare-array/restart gotchas).
+Still in-repo candidates: `scripts/push.sh` git-archive deploy pattern; PEP 723 uv CLI with
+absolute-shebang for non-interactive ssh.
 
 2026-11-07, dotunroy-blog (headless WP → CF Pages migration) — candidates:
 - **wsrv.nl image loader** (`src/lib/wsrv-loader.ts` + `next.config` loader wiring) — free next/image optimization for static-export sites; drop-in
