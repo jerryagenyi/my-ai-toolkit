@@ -26,6 +26,10 @@
   .md-body h2 { font-size: 1.3rem; font-weight: 650; margin: .8em 0 .4em; }
   .md-body h3 { font-size: 1.1rem; font-weight: 600; }
   .row-hover:hover { background: #1e293b; }
+  /* nav tabs: hover highlight + persistent, subtler highlight on the active tab */
+  .nav-btn { border-radius: 0.5rem; transition: background-color 0.15s ease; }
+  .nav-btn:hover { background: #1e293b; }
+  .nav-btn.on { background: #1e293b66; }
   .fade-in { animation: fade .18s ease; }
   @keyframes fade { from { opacity: 0; } }
   .badge { font-size: 10px; font-weight: 600; padding: 2px 8px; border-radius: 999px; }
@@ -187,6 +191,7 @@ function show(view, noHist) {
     const on = b.dataset.nav === view;
     b.classList.toggle('text-blue-400', on);
     b.classList.toggle('text-slate-400', !on);
+    b.classList.toggle('on', on);
   });
   const wide = window.innerWidth >= 1024;
   $('#agents-panel').classList.toggle('hidden', !(view === 'agents' || (wide && view !== 'home')));
