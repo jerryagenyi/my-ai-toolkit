@@ -345,6 +345,7 @@ async function loadTree() {
 }
 
 // ---------- viewer ----------
+const dlBtn = (path, name, extra) => `<a href="${API}/api/raw?path=${encodeURIComponent(path)}" download="${esc(name)}" class="bg-slate-800 hover:bg-slate-700 rounded-lg px-3 py-1.5 text-xs font-semibold shrink-0 ${extra || ''}" title="Download ${esc(name)}">⬇ Download</a>`;
 async function openFile(path, row) {
   document.querySelectorAll('.tree-row.active').forEach(r => r.classList.remove('active'));
   if (row) row.classList.add('active');
@@ -359,22 +360,23 @@ async function openFile(path, row) {
   const res = await fetch(API + '/api/file?path=' + encodeURIComponent(path));
   const ctype = res.headers.get('content-type') || '';
   if (ctype.startsWith('application/pdf')) {
-    v.innerHTML = BACK + `<div class="h-full -m-4 md:-m-6" style="height:calc(100vh - 170px)"><iframe src="${API}/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
+    v.innerHTML = BACK + `<div class="h-full -m-4 md:-m-6 relative" style="height:calc(100vh - 170px)">${dlBtn(path, path.split('/').pop(), 'absolute right-3 top-3 z-10 shadow-lg')}<iframe src="${API}/api/file?path=${encodeURIComponent(path)}" class="w-full h-full border-0"></iframe></div>`;
     wireBack();
     return;
   }
   if (ctype.startsWith('image/')) {
-    v.innerHTML = BACK + `<div class="flex justify-center"><img src="${API}/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
+    v.innerHTML = BACK + `<div class="relative flex justify-center">${dlBtn(path, path.split('/').pop(), 'absolute right-3 top-3 z-10 shadow-lg')}<img src="${API}/api/file?path=${encodeURIComponent(path)}" class="max-w-full rounded-xl shadow-lg"></div>`;
     wireBack();
     return;
   }
   const data = await res.json();
   const t = typeOf(data.name);
-  const head = `<div class="text-xs text-slate-500 mb-3 flex flex-wrap gap-2 items-baseline">
+  const head = `<div class="text-xs text-slate-500 mb-3 flex flex-wrap gap-2 items-center">
     <span>${t.icon} <span class="${t.cls}">${t.label}</span></span>
     ${data.bot ? `<span class="badge bg-slate-800 text-blue-300">🤖 ${esc(data.bot)}</span>` : ''}
     <span class="truncate">${esc(data.path)}</span>
-    <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span></div>`;
+    <span>· ${fmtSize(data.size)} · ${fmtTime(data.mtime)}</span>
+    ${dlBtn(path, data.name, 'ml-auto')}</div>`;
   if (data.kind === 'markdown') {
     const body = data.content.replace(/^---\n.*?\n---\n/s, '');
     v.innerHTML = BACK + head + `<div class="md-body fade-in">${marked.parse(body)}</div>`;

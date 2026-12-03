@@ -295,6 +295,14 @@ def api_file(path: str = Query(...)):
                 'code': ext in CODE_EXT, 'content': content}
     return {**meta, 'kind': 'binary'}
 
+@app.get('/api/raw')
+def api_raw(path: str = Query(...)):
+    """Raw file download (any type) — FileResponse(filename=…) sets attachment disposition."""
+    real = guard(path)
+    if not os.path.isfile(real):
+        raise HTTPException(404, 'not a file')
+    return FileResponse(real, filename=os.path.basename(real))
+
 @app.get('/api/search')
 def api_search(q: str = Query(..., min_length=2), scope: str = Query('all')):
     ql = q.lower()
