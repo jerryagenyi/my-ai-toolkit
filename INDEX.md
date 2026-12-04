@@ -48,7 +48,7 @@
 | Where | What |
 |---|---|
 | `playbooks/selfhosted-gha-runners.md` | Per-repo self-hosted GHA runners on ja VPS via Dokploy (canonical infra: `selfhosted-runner` repo) |
-| `playbooks/meetstream-voice-bridge.md` | Live meeting voice-agent bridge on cih (MeetStream WS ↔ VAD/STT/LLM/TTS) — wire protocol, fresh-VPS runbook, provider stack, T1–T6 evidence (canonical repo: `meetstream-voice-bridge`) |
+| `playbooks/meetstream-voice-bridge.md` | Live meeting voice-agent bridge on cih (MeetStream WS ↔ VAD/STT/LLM/TTS) — wire protocol, fresh-VPS runbook, provider stack, T1–T6 evidence (canonical repo: `meetstream-voice-bridge`; realtime-stack swap research in its `docs/REALTIME-STACK-RESEARCH.md`) |
 | `playbooks/repo-self-documentation-checklist.md` | Checklist for keeping repos self-documenting |
 | `principles/narrate-record-generate.md` | Narrate → record → generate working principle |
 

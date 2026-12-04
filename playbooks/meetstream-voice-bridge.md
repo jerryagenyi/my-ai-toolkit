@@ -83,6 +83,12 @@ nothing but the tokens — the demo path. Pitch-ready cost inputs are stored wit
 forge (`~/.openmausbot/workspaces/d1752d76-…/memory/payments.md`; source in the bridge repo
 `deploy/bizbot-payments.md`).
 
+**Swap-path research (2026-12):** hosted speech-to-speech APIs, self-host S2S models, and
+LiveKit priced and fit-ranked in the bridge repo's `docs/REALTIME-STACK-RESEARCH.md` —
+verdict: no hosted S2S beats the pipeline on listening-dominated cost (Gemini Live =
+parity, 15-min sessions); realistic swap target is TTS only; single-exe future =
+Sophon-Realtime 4B (Apache-2.0, OpenAI-Realtime-compatible) on the 24 GB floor-tier GPU.
+
 ## Test suite (T1–T6)
 
 T1 local e2e voice loop (PASS 3.66 s, budget 2.0 s — LLM dominates) · T2 public TLS +
