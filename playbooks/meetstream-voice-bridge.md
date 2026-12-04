@@ -56,8 +56,9 @@ maus-meet CLI (forge) ──https /api/* (x-bridge-token)──► Traefik (ja) 
    `head -c 32 /dev/urandom | xxd -p`.
 4. Traefik file-provider yml on the ja box routing the public hostname → cih:8788, and
    a ufw rule allowing the docker bridge (`172.17.0.1 8788/tcp ALLOW 172.16.0.0/12`).
-5. Patch the Hermes meetstream plugin, restart that gateway (allowlist edits also need
-   the restart — it's read at startup).
+5. Patch the Hermes meetstream plugin and restart that gateway (plugin/skill changes are
+   startup-read; `MEETSTREAM_ALLOWED_USERS` edits in `.env` are per-turn-live, no restart —
+   team/guest allowlist design: the bridge repo's `docs/ALLOWLIST.md`).
 6. Laptop client: PEP 723 `uv` script (httpx only — no torch on laptops). Gotcha: non-
    interactive ssh PATH lacks `~/.local/bin`, so the shebang pins the absolute uv path.
    Fleet skill in `~/.hermes/skills/productivity/` + gateway restart to load it.
@@ -78,7 +79,9 @@ maus-meet CLI (forge) ──https /api/* (x-bridge-token)──► Traefik (ja) 
 
 Bot ~$0.35/h + tokens. STT Groq ~$0.04/h (daily free tier), LLM flash-tier pennies,
 TTS 0.5 credits/char (~10k free credits/mo ≈ 10 min speech). Zero-bot mode (T1) costs
-nothing but the tokens — the demo path.
+nothing but the tokens — the demo path. Pitch-ready cost inputs are stored with BizBot on
+forge (`~/.openmausbot/workspaces/d1752d76-…/memory/payments.md`; source in the bridge repo
+`deploy/bizbot-payments.md`).
 
 ## Test suite (T1–T6)
 
