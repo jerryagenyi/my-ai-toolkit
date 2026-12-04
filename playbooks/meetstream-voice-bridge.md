@@ -85,8 +85,10 @@ nothing but the tokens — the demo path.
 T1 local e2e voice loop (PASS 3.66 s, budget 2.0 s — LLM dominates) · T2 public TLS +
 token probe (PASS) · T3 provider smoke (PASS: STT 197–263 ms, TTS 336 ms, LLM ~1.5 s) ·
 T4 webhook chat loop (PASS) · T5 laptop dry run (PASS: 0.44 s / 39.5 MB CLI, live
-transcript, wss ack) · T6 live human meeting (pending). 42 unit tests on mocked
-providers cover the contracts.
+transcript, wss ack) · T6 live human meeting (pending). 45 unit tests on mocked
+providers cover the contracts. Adversarial verification PASS; its one MAJOR —
+a single corrupt PCM frame closed the audio loop (deaf bot) — became a per-frame
+drop + 1008-clean handshake hardening.
 
 ## Findings that bit us
 
