@@ -2,10 +2,10 @@
 
 **GPU:** AMD Radeon RX 6800 XT — 16 GB VRAM (RDNA2)  
 **CPU:** AMD Ryzen 7 5800X — 8 cores / 16 threads (Zen 3)  
-**RAM:** 64 GB  
-**Runtime:** llama.cpp v9310 (Vulkan backend, WinGet) — no ROCm, no Docker needed  
-**Updated:** 2026-06-05  
-**Status:** Tested ✓ — 14B loads in ~13s, GPU confirmed via Vulkan
+**RAM:** 80 GB (2x 32 GB + 2x 8 GB, 3200 MT/s, four slots full)  
+**Runtime:** llama.cpp (Vulkan backend, WinGet) — no ROCm, no Docker needed  
+**Updated:** 2026-12-08  
+**Status:** Verified ✓ — Vulkan present, binary installed; **no model files currently on disk**, see Models below
 
 ---
 
@@ -37,7 +37,7 @@ Speed: ~40-60 tok/s estimated
 **Qwen3-30B-A3B Q4_K_M** (35B total params, 3B active per token)  
 HuggingFace: `bartowski/Qwen3-30B-A3B-GGUF` or `Qwen/Qwen3-30B-A3B-GGUF`  
 Download: ~20 GB  
-VRAM: ~5-6 GB for attention layers; experts in RAM (64 GB RAM covers this easily)  
+VRAM: ~5-6 GB for attention layers; experts in RAM (80 GB RAM covers this with ~60 GB to spare)  
 Speed: ~35-50 tok/s estimated (vs video's 17 tok/s on 6 GB GTX 1060)
 
 ```bash
@@ -86,7 +86,7 @@ llama-server.exe ^
 **Flag explanations:**
 - `-ngl 999` — all layers to GPU (attention etc; experts redirected by `--n-cpu-moe`)
 - `--n-cpu-moe 12` — put 12 expert layers in RAM instead of VRAM; tune this up/down to balance speed vs context
-- `--no-mmap` — load full 20 GB into RAM upfront (64 GB RAM handles this fine); eliminates disk reads mid-inference
+- `--no-mmap` — load full 20 GB into RAM upfront (80 GB RAM handles this fine); eliminates disk reads mid-inference
 - `--mlock` — pins RAM so OS never pages experts to disk; required for stable multi-day uptime
 - `--cache-type-k/v q8_0` — 8-bit KV cache; nearly lossless, halves KV VRAM vs f16
 - `--ctx-size 131072` — 128K context; increase or decrease to trade VRAM vs context
@@ -113,10 +113,10 @@ New-NetFirewallRule `
 After that, any Tailnet device can reach the API at:
 
 ```
-http://100.102.126.128:8033/v1/chat/completions
+http://100.95.236.2:8033/v1/chat/completions
 ```
 
-In Hermes agents: set `OPENAI_BASE_URL=http://100.102.126.128:8033/v1`
+In Hermes agents: set `OPENAI_BASE_URL=http://100.95.236.2:8033/v1`
 
 ---
 
@@ -126,7 +126,7 @@ In Hermes agents: set `OPENAI_BASE_URL=http://100.102.126.128:8033/v1`
 |--------|-----------------|----------------------|
 | VRAM | 6 GB | 16 GB |
 | CPU | i3 8100 (4c/4t) | Ryzen 7 5800X (8c/16t, Zen 3) |
-| RAM | 24 GB | 64 GB |
+| RAM | 24 GB | 80 GB |
 | PCIe | Gen 3 | Gen 4 (5800X platform) |
 | `--n-cpu-moe` needed | 35-36 | 10-15 (more experts on GPU) |
 | `--mlock` risk | Would evict under pressure | No risk — 44 GB free after model |

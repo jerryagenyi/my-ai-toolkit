@@ -6,7 +6,7 @@ Run AI models fully locally on Windows — no cloud, no API keys, no query loggi
 **API:** OpenAI-compatible on `http://localhost:8033/v1`  
 **Scripts:** `.bat` files for one-click start/stop/chat/download
 
-> **Adapting this for your machine:** Paths like `C:\Users\Username\...` and IPs like `192.168.1.244` are personalised. Search-replace `Username` with your Windows username and update IPs/model paths as needed.
+> **Adapting this for your machine:** Paths like `C:\Users\Username\...` and IPs like `192.168.55.108` are personalised. Search-replace `Username` with your Windows username and update IPs/model paths as needed.
 
 ---
 
@@ -42,14 +42,14 @@ The video is calibrated for a GTX 1060 (6 GB VRAM, 24 GB RAM, Intel i3). The pri
 | Factor | Video (GTX 1060) | This PC (RX 6800 XT) | Your PC |
 |--------|-----------------|----------------------|---------|
 | VRAM | 6 GB | **16 GB** | check GPU-Z or Task Manager |
-| RAM | 24 GB | **64 GB** | check Task Manager |
+| RAM | 24 GB | **80 GB** | check Task Manager |
 | `--n-cpu-moe` for 35B MoE | 35–36 | **12** (more experts on GPU) | start at 12, tune up if OOM |
-| `--no-mmap` benefit | Yes — 24 GB RAM is enough | Yes — 64 GB handles it easily | Use if you have ≥32 GB RAM |
+| `--no-mmap` benefit | Yes — 24 GB RAM is enough | Yes — 80 GB handles it easily | Use if you have ≥32 GB RAM |
 | Max context (q8_0 KV) | ~64K | **131K** | scales with VRAM |
 | `--mlock` safe? | Risky (RAM near limit) | N/A — see note below | see note below |
 
 **Note on `--mlock` for Windows:**  
-Codacus ran on Linux, where `mlock()` is a standard syscall. On Windows, the equivalent is `VirtualLock()`, which requires the `SeLockMemoryPrivilege` privilege that regular users don't have. Attempting it with a large model either silently fails or prevents the server from starting altogether. **Do not use `--mlock` on Windows.** If you have enough free RAM (which you do with 64 GB), paging is not a real-world problem anyway.
+Codacus ran on Linux, where `mlock()` is a standard syscall. On Windows, the equivalent is `VirtualLock()`, which requires the `SeLockMemoryPrivilege` privilege that regular users don't have. Attempting it with a large model either silently fails or prevents the server from starting altogether. **Do not use `--mlock` on Windows.** If you have enough free RAM (which you do with 80 GB), paging is not a real-world problem anyway.
 
 **Note on TurboQuant:**  
 The `--cache-type-k turbo4 / turbo3` flags Codacus uses come from a custom llama.cpp fork, not the standard WinGet build. The standard build supports `q8_0` and `q4_0` KV quantization instead — these provide similar context expansion with near-lossless quality.
@@ -77,7 +77,7 @@ Techniques 1–2 are MoE-specific. For a normal dense model (e.g. Qwen3-14B, Gem
 |-----------|------|------|
 | GPU | AMD RX 6800 XT — 16 GB VRAM | Inference — all model layers offloaded here |
 | CPU | AMD Ryzen 7 5800X — 8c/16t | MoE expert layers in RAM, prompt tokenisation |
-| RAM | 64 GB | Large MoE models load fully without paging |
+| RAM | 80 GB (2x 32 GB + 2x 8 GB) | Large MoE models load fully without paging, ~60 GB free after the 35B MoE experts |
 | OS | Windows 11 Pro | Scripts are `.bat`; PowerShell also available |
 
 **AMD on Windows = Vulkan.** No ROCm, no Docker needed. The `amdhip64_6.dll` in System32 is an AMD driver component — it does not mean ROCm is installed. llama.cpp's WinGet build has Vulkan support built in.
@@ -227,9 +227,9 @@ The server exposes an **OpenAI-compatible API**. Any tool that supports OpenAI w
 | From | URL |
 |------|-----|
 | This PC | `http://localhost:8033/v1` |
-| LAN | `http://192.168.1.244:8033/v1` |
-| WSL (Ubuntu-22.04) | `http://192.168.1.244:8033/v1` |
-| Tailscale (any device) | `http://100.102.126.128:8033/v1` |
+| LAN | `http://192.168.55.108:8033/v1` |
+| WSL (Ubuntu-22.04) | `http://192.168.55.108:8033/v1` |
+| Tailscale (any device) | `http://100.95.236.2:8033/v1` |
 | Web UI | `http://localhost:8033` |
 
 No API key required — pass any string or omit it.
@@ -273,7 +273,7 @@ print(response.choices[0].message.content)
 
 ```bash
 # .env
-OPENAI_BASE_URL=http://100.102.126.128:8033/v1
+OPENAI_BASE_URL=http://100.95.236.2:8033/v1
 OPENAI_API_KEY=not-needed
 ```
 
@@ -282,11 +282,11 @@ OPENAI_API_KEY=not-needed
 llm:
   provider: openai
   model: local
-  base_url: http://100.102.126.128:8033/v1
+  base_url: http://100.95.236.2:8033/v1
   api_key: not-needed
 ```
 
-The Tailscale IP `100.102.126.128` means any agent on the Tailnet (VPS, Kali, WSL, mobile) can reach this server over the private network without opening a public port.
+The Tailscale IP `100.95.236.2` means any agent on the Tailnet (VPS, Kali, WSL, mobile) can reach this server over the private network without opening a public port.
 
 ### Thinking mode (Qwen3 models only)
 
