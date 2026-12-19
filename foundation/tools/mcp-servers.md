@@ -52,7 +52,7 @@ use to benchmark any non-trivial feature/endpoint/schema change before calling i
 done, not just at the end of a project.
 
 Two access modes:
-- **Hosted MCP** (`https://devops-mcp.jerryagenyi.xyz/mcp`) — portable, needs a
+- **Hosted MCP** (`https://mcp.jerryagenyi.xyz/practices/mcp`) — portable, needs a
   bearer token from the machine credential store. Tools: `stats`,
   `check_practices`, `search_practices`, `get_record`, `get_checklists`,
   `benchmark_procedure`.

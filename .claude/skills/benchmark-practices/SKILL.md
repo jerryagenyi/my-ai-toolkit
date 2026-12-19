@@ -8,7 +8,7 @@ description: Benchmark a feature (or a whole app) against the curated DevOps/bac
 Two access modes — pick by where you're running:
 
 **Mode A — practices-db MCP (any agent, no repo access needed).** The reviewed
-database is served at `https://devops-mcp.jerryagenyi.xyz/mcp` (streamable
+database is served at `https://mcp.jerryagenyi.xyz/practices/mcp` (streamable
 HTTP). Read the bearer token from the machine credential store — the file
 `practices-mcp` in the hidden secrets folder at the user profile root
 (`C:\Users\Username\.secrets\practices-mcp`) — and send it as
